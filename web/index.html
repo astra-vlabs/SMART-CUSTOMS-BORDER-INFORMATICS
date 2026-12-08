@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Customs Command</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+            <path d="M2 8h12M8 2v12"/><circle cx="8" cy="8" r="3.2"/>
+          </svg>
+        </span>
+        <span class="brand-name">Customs Command</span>
+        <span class="brand-post" id="post-name">Beitbridge</span>
+      </div>
+      <nav class="nav" aria-label="Sections">
+        <a href="#overview" class="active">Overview</a>
+        <a href="#queue">Risk queue</a>
+        <a href="#timeline">Clearance</a>
+        <a href="#traffic">Traffic</a>
+        <a href="#models">Models</a>
+      </nav>
+      <div class="clock"><strong id="now-time">—</strong><span id="now-date">—</span></div>
+    </div>
+  </header>
+
+  <div class="banner">
+    <span class="tag"><span class="dot"></span>Synthetic data</span>
+    <span>Decision support only. Final enforcement decisions rest with the examining officer.</span>
+  </div>
+
+  <main>
+    <section id="overview" aria-labelledby="overview-h">
+      <h2 id="overview-h" class="sr-only">Overview</h2>
+      <div class="tiles" id="tiles"></div>
+    </section>
+
+    <section id="queue" aria-labelledby="queue-h">
+      <div class="section-head">
+        <div>
+          <h2 id="queue-h">Risk queue</h2>
+          <p>Open declarations ranked by hybrid revenue-risk score. Select a declaration to see why it was scored and when it should clear.</p>
+        </div>
+      </div>
+      <div class="filter-row" role="group" aria-label="Filters for queue and clearance timeline">
+        <div class="chips" id="tier-filter"></div>
+        <label class="sr-only" for="search">Search declarations</label>
+        <input id="search" class="search" type="search" placeholder="Search ID, HS code, commodity, agent, origin">
+      </div>
+      <div class="grid queue-layout">
+        <div class="card" style="padding: 8px 8px 0">
+          <div class="table-wrap">
+            <table id="queue-table" aria-label="Open declarations">
+              <thead>
+                <tr>
+                  <th>Risk</th><th>Declaration</th><th>Commodity</th><th>Agent</th>
+                  <th class="r">Value (USD)</th><th class="r">Expected</th><th class="r">P(≤ SLA)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <aside class="card detail" id="detail" aria-live="polite">
+          <div class="detail-empty">Select a declaration to see its explanation.</div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="timeline" aria-labelledby="timeline-h">
+      <div class="section-head">
+        <div>
+          <h2 id="timeline-h">Predicted clearance timeline</h2>
+          <p>Each bar runs from submission to predicted clearance. The dark part has already elapsed; the light part is still to come. The same filters as the risk queue apply.</p>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn" id="timeline-table-toggle" aria-pressed="false">Table</button>
+      </div>
+      <div class="card">
+        <div class="legend" id="timeline-legend"></div>
+        <div class="chart" id="gantt"></div>
+        <div id="gantt-table" hidden></div>
+      </div>
+    </section>
+
+    <section id="traffic" aria-labelledby="traffic-h">
+      <div class="section-head">
+        <div>
+          <h2 id="traffic-h">Traffic forecast</h2>
+          <p>Hourly truck arrivals: the last 7 days observed and the next 72 hours forecast. Each horizon band is served by whichever model won it in backtesting.</p>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn" id="traffic-table-toggle" aria-pressed="false">Table</button>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <div class="card-head">
+            <div><h3>Arrivals per hour</h3><div class="card-sub" id="traffic-sub"></div></div>
+            <div class="spacer"></div>
+            <div class="legend">
+              <span><i class="line" style="background: var(--ink)"></i>Observed</span>
+              <span><i class="line" style="background: var(--red)"></i>Forecast</span>
+              <span><i style="background: rgba(208,0,0,0.12)"></i>80% interval</span>
+            </div>
+          </div>
+          <div class="chart" id="traffic-chart"></div>
+          <div id="traffic-table" hidden></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div><h3>72-hour heat map</h3><div class="card-sub">Expected trucks per hour and recommended open lanes (P90, <span id="lane-cap"></span> trucks per lane per hour)</div></div>
+            <div class="spacer"></div>
+            <div class="ramp" id="heat-legend" aria-hidden="true"></div>
+          </div>
+          <div id="heatmap"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="models" aria-labelledby="models-h">
+      <div class="section-head">
+        <div>
+          <h2 id="models-h">Model performance &amp; governance</h2>
+          <p>Evaluated on a chronological hold-out (the most recent 15% of declarations), never a random split. Fairness, drift and data-quality checks are shown with the metrics.</p>
+        </div>
+      </div>
+      <div class="grid cols-3" id="model-cards"></div>
+      <div class="grid cols-2" style="margin-top: 16px" id="governance-cards"></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="inner">
+      <span><strong>Smart Customs &amp; Border Informatics</strong>: clearance prediction, revenue protection, traffic forecasting</span>
+      <span id="footer-meta"></span>
+    </div>
+  </footer>
+
+  <div class="tooltip" id="tooltip" role="status"></div>
+  <script src="/static/app.js" type="module"></script>
+</body>
+</html>
